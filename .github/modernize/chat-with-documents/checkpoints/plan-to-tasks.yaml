@@ -1,0 +1,102 @@
+# Plan-to-Tasks Traceability Checkpoint
+metadata:
+  generated: "2026-12-10"
+  source_plan: "plan.md"
+  target_tasks: "plan.md"
+
+summary:
+  total_plan_items: 8
+  covered_plan_items: 8
+  missing_plan_items: 0
+  coverage_percentage: 100.0
+  total_tasks_generated: 55
+  orphan_tasks: 0
+
+phases:
+  - phase_id: "Phase-1"
+    phase_name: "Setup"
+    items:
+      - item_id: "1.1"
+        description: "Scaffold and reproducible repository"
+        tasks: ["T001", "T002", "T003", "T004", "T005", "T006", "T007"]
+  - phase_id: "Phase-2"
+    phase_name: "Foundational"
+    items:
+      - item_id: "2.1"
+        description: "Authentication and account-scoped data model"
+        tasks: ["T008", "T009", "T010", "T011", "T012", "T013", "T014"]
+  - phase_id: "Phase-3"
+    phase_name: "Private Account and Upload"
+    items:
+      - item_id: "3.1"
+        description: "Upload and PDF ingestion pipeline"
+        tasks: ["T015", "T018", "T019", "T020", "T021", "T022", "T023", "T024", "T025", "T026", "T027", "T028", "T031", "T032"]
+      - item_id: "7.1"
+        description: "Ship-quality UI"
+        tasks: ["T015", "T018", "T022", "T033", "T039", "T042", "T046", "T047", "T048"]
+  - phase_id: "Phase-4"
+    phase_name: "Reliable PDF Ingestion"
+    items:
+      - item_id: "4.1"
+        description: "Version resolution and supersession"
+        tasks: ["T029", "T030", "T032"]
+  - phase_id: "Phase-5"
+    phase_name: "Grounded RAG Chat"
+    items:
+      - item_id: "5.1"
+        description: "RAG chat with citations"
+        tasks: ["T033", "T034", "T035", "T036", "T037", "T038", "T039", "T040", "T041"]
+  - phase_id: "Phase-6"
+    phase_name: "Deletion and UI Polish"
+    items:
+      - item_id: "6.1"
+        description: "Delete and privacy controls"
+        tasks: ["T042", "T043", "T044", "T045", "T048"]
+  - phase_id: "Phase-7"
+    phase_name: "Polish and Submission"
+    items:
+      - item_id: "8.1"
+        description: "Verification, documentation, and evidence"
+        tasks: ["T049", "T050", "T051", "T052", "T053", "T054", "T055"]
+
+missing_plan_items: []
+orphan_tasks: []
+
+upstream_trace:
+  - plan_item: "1.1"
+    source_requirements: ["REQ-009", "REQ-010", "REQ-011"]
+    tasks: ["T001", "T002", "T003", "T004", "T005", "T006", "T007"]
+    full_trace: "REQ-009,REQ-010,REQ-011 -> 1.1 -> T001-T007"
+  - plan_item: "2.1"
+    source_requirements: ["REQ-001", "REQ-003"]
+    tasks: ["T008", "T009", "T010", "T011", "T012", "T013", "T014", "T015", "T016", "T017"]
+    full_trace: "REQ-001,REQ-003 -> 2.1 -> T008-T017"
+  - plan_item: "3.1"
+    source_requirements: ["REQ-002", "REQ-004"]
+    tasks: ["T018", "T019", "T020", "T021", "T022", "T023", "T024", "T025", "T026", "T027", "T028", "T031", "T032"]
+    full_trace: "REQ-002,REQ-004 -> 3.1 -> T018-T032"
+  - plan_item: "4.1"
+    source_requirements: ["REQ-006"]
+    tasks: ["T029", "T030", "T032"]
+    full_trace: "REQ-006 -> 4.1 -> T029-T032"
+  - plan_item: "5.1"
+    source_requirements: ["REQ-005", "REQ-008"]
+    tasks: ["T033", "T034", "T035", "T036", "T037", "T038", "T039", "T040", "T041"]
+    full_trace: "REQ-005,REQ-008 -> 5.1 -> T033-T041"
+  - plan_item: "6.1"
+    source_requirements: ["REQ-003", "REQ-007"]
+    tasks: ["T042", "T043", "T044", "T045", "T048"]
+    full_trace: "REQ-003,REQ-007 -> 6.1 -> T042-T048"
+  - plan_item: "7.1"
+    source_requirements: ["REQ-002", "REQ-005", "REQ-006", "REQ-007", "REQ-008"]
+    tasks: ["T015", "T018", "T022", "T033", "T039", "T042", "T046", "T047", "T048"]
+    full_trace: "REQ-002,REQ-005,REQ-006,REQ-007,REQ-008 -> 7.1 -> T015-T048"
+  - plan_item: "8.1"
+    source_requirements: ["REQ-009", "REQ-010", "REQ-011"]
+    tasks: ["T049", "T050", "T051", "T052", "T053", "T054", "T055"]
+    full_trace: "REQ-009,REQ-010,REQ-011 -> 8.1 -> T049-T055"
+
+validation:
+  passed: true
+  errors: []
+  warnings: []

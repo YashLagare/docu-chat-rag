@@ -1,0 +1,126 @@
+# Spec-to-Plan Traceability Checkpoint
+metadata:
+  generated: "2026-12-10"
+  source_spec: "ViralLens Take-Home brief"
+  target_plan: "plan.md"
+
+summary:
+  total_requirements: 11
+  covered_requirements: 11
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: "REQ-001"
+    req_description: "Private sign-up/sign-in account"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2"
+      phase_name: "Foundational"
+      items:
+        - item_id: "2.1"
+          description: "Authentication and account-scoped data model"
+  - req_id: "REQ-002"
+    req_description: "Authenticated PDF upload"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "Private Account and Upload"
+      items:
+        - item_id: "3.1"
+          description: "Upload and PDF ingestion pipeline"
+  - req_id: "REQ-003"
+    req_description: "Cross-account document isolation"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2"
+      phase_name: "Foundational"
+      items:
+        - item_id: "2.1"
+          description: "Authentication and account-scoped data model"
+        - item_id: "6.1"
+          description: "Delete and privacy controls"
+  - req_id: "REQ-004"
+    req_description: "PDF and table extraction with source location"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "Reliable PDF Ingestion"
+      items:
+        - item_id: "3.1"
+          description: "Upload and PDF ingestion pipeline"
+  - req_id: "REQ-005"
+    req_description: "Grounded answers with citations"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-5"
+      phase_name: "Grounded RAG Chat"
+      items:
+        - item_id: "5.1"
+          description: "RAG chat with citations"
+  - req_id: "REQ-006"
+    req_description: "Newer document version supersedes old content"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "Reliable PDF Ingestion"
+      items:
+        - item_id: "4.1"
+          description: "Version resolution and supersession"
+  - req_id: "REQ-007"
+    req_description: "Complete document deletion"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-6"
+      phase_name: "Deletion and UI Polish"
+      items:
+        - item_id: "6.1"
+          description: "Delete and privacy controls"
+  - req_id: "REQ-008"
+    req_description: "Plain-language streamed chat"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-5"
+      phase_name: "Grounded RAG Chat"
+      items:
+        - item_id: "5.1"
+          description: "RAG chat with citations"
+  - req_id: "REQ-009"
+    req_description: "Easy local or deployed run method"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1"
+      phase_name: "Setup"
+      items:
+        - item_id: "1.1"
+          description: "Scaffold and reproducible repository"
+        - item_id: "8.1"
+          description: "Verification, documentation, and evidence"
+  - req_id: "REQ-010"
+    req_description: "README, AI setup, decisions, risks, and demo"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-7"
+      phase_name: "Polish and Submission"
+      items:
+        - item_id: "8.1"
+          description: "Verification, documentation, and evidence"
+  - req_id: "REQ-011"
+    req_description: "Commit history and secret-free repository"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1"
+      phase_name: "Setup"
+      items:
+        - item_id: "1.1"
+          description: "Scaffold and reproducible repository"
+        - item_id: "8.1"
+          description: "Verification, documentation, and evidence"
+
+missing_requirements: []
+orphan_plan_items: []
+
+validation:
+  passed: true
+  errors: []
+  warnings: []
