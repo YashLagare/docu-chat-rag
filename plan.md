@@ -4,17 +4,17 @@
 
 ## Summary
 
-Build and ship a greenfield, multi-tenant RAG application in 48 hours. The product will let authenticated users upload PDFs, ingest and index document text and tables, ask natural-language questions, receive grounded answers with page-level citations, replace superseded document versions, and delete documents with all derived data removed. The implementation will use TypeScript throughout, Next.js/Tailwind on the frontend, Express on the backend, PostgreSQL with pgvector for durable metadata and embeddings, OpenRouter for configurable free chat and embedding models, and one-command local startup.
+Build and ship a greenfield, multi-tenant RAG application in 48 hours. The product will let authenticated users upload PDFs, ingest and index document text and tables, ask natural-language questions, receive grounded answers with page-level citations, replace superseded document versions, and delete documents with all derived data removed. The implementation will use TypeScript throughout, Next.js/Tailwind on the frontend, Express on the backend, Neon Postgres with pgvector for durable metadata and embeddings, OpenRouter for configurable free chat and embedding models, and one-command local startup.
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5, Node.js 20 LTS
-**Primary Dependencies**: Next.js, Tailwind CSS, Express, Prisma, PostgreSQL 16, pgvector, PDF parsing library, OpenRouter OpenAI-compatible chat API, OpenRouter embedding API
-**Storage**: PostgreSQL for users, documents, versions, chunks, embeddings, chats, messages, and citations
+**Language/Version**: TypeScript 5, Node.js 22.12+
+**Primary Dependencies**: Next.js, Tailwind CSS, Express, Prisma 7, Neon Postgres, `@prisma/adapter-neon`, pgvector, PDF parsing library, OpenRouter OpenAI-compatible chat API, OpenRouter embedding API
+**Storage**: Neon Postgres with pgvector for users, documents, versions, chunks, embeddings, chats, messages, and citations; local filesystem for uploaded PDFs in the MVP
 **Testing**: Vitest for backend logic, React Testing Library for key UI, Playwright for critical browser journeys
-**Target Platform**: Web application; Docker Compose for local development and deployment
+**Target Platform**: Web application; Neon-managed PostgreSQL with pgvector
 **Performance Goals**: Typical PDF ingest completed asynchronously, chat responses streamed, retrieval limited to the current user's active documents
-**Constraints**: 48-hour deadline, secrets out of source control, document isolation, complete deletion, citations with source location, newer document versions supersede older content, and free-model availability/rate limits are handled gracefully
+**Constraints**: 48-hour deadline, Neon pooled connection for API traffic and direct connection for Prisma migrations, secrets out of source control, document isolation, complete deletion, citations with source location, newer document versions supersede older content, and free-model availability/rate limits are handled gracefully
 
 ## Constitution Check
 
@@ -39,6 +39,8 @@ No project constitution was provided. The plan adopts these explicit submission 
 - OpenRouter-first provider boundary: use `OPENROUTER_API_KEY`, `OPENROUTER_CHAT_MODEL`, `OPENROUTER_EMBEDDING_MODEL`, and `OPENROUTER_EMBEDDING_DIMENSIONS` only through environment variables. Model IDs must be configurable and no provider key belongs in source control.
 - Embedding contract: default `OPENROUTER_EMBEDDING_MODEL=nvidia/nemotron-3.5-embed-1b:free` and `OPENROUTER_EMBEDDING_DIMENSIONS=2048`; validate the returned vector length before database insertion and reject mismatches.
 - Prisma is the chosen ORM for typed client access, migrations, and a clear `schema.prisma` schema.
+- Neon connections: use `DATABASE_URL` (pooled Neon hostname) in the API and `DATABASE_URL_UNPOOLED` (direct Neon hostname) for Prisma CLI migrations. Use a Neon development branch for migrations and tests; never run destructive resets against production.
+- Enable Neon pgvector with `CREATE EXTENSION IF NOT EXISTS vector;` before creating the embedding column. The selected 2048-dimensional `vector` supports exact similarity search; standard HNSW indexing for `vector` is limited to 2000 dimensions, so indexed retrieval at scale would require `halfvec(2048)` or another compatible embedding contract.
 - Free-tier reliability: limit ingestion concurrency, use retries with backoff and clear provider errors, avoid assumptions about one model remaining available, and document that answer quality depends on the selected free model.
 
 ## Implementation Steps
@@ -46,12 +48,12 @@ No project constitution was provided. The plan adopts these explicit submission 
 ### Step 1: Scaffold and reproducible repository
 - **Requirements**: REQ-009, REQ-010, REQ-011
 - **Design inputs**: ViralLens brief submission and run/demo requirements
-- **Description**: Create the monorepo, initialize Git, configure environment templates, establish scripts for one-command startup, and add CI-ready lint/build/test commands.
+- **Description**: Create the monorepo, initialize Git, configure Neon connection placeholders, establish startup scripts, and add CI-ready lint/build/test commands.
 
 ### Step 2: Authentication and account-scoped data model
 - **Requirements**: REQ-001, REQ-003
 - **Design inputs**: Brief sign-up requirement and private-document requirement
-- **Description**: Add sign-up/sign-in, session validation, and owner-scoped database entities for users and documents.
+- **Description**: Add sign-up/sign-in, session validation, owner-scoped database entities, Neon Postgres connectivity, and separate pooled/direct connection configuration.
 
 ### Step 3: Upload and PDF ingestion pipeline
 - **Requirements**: REQ-002, REQ-004
@@ -95,8 +97,6 @@ No project constitution was provided. The plan adopts these explicit submission 
 ├── prisma/
 │   ├── migrations/
 │   └── schema.prisma
-├── infra/
-│   └── docker-compose.yml
 ├── CLAUDE.md
 ├── README.md
 ├── demo/
@@ -117,10 +117,10 @@ No project constitution was provided. The plan adopts these explicit submission 
   5. Delete a document and verify file, chunk, embedding, and chat-derived records are absent.
 - **primaryValidationStack**: Unit tests with Vitest; API integration tests against PostgreSQL; Playwright end-to-end tests.
 - **fallbackMatrix**:
-  - `infra-tier`: Docker Compose + PostgreSQL/pgvector → local PostgreSQL with pgvector or SQLite only for non-RAG unit logic. SQLite is not an acceptance substitute.
+  - `infra-tier`: Neon development branch with pgvector. Use an isolated Neon branch for tests; SQLite is not an acceptance substitute.
   - `browser-tier`: Playwright → targeted React Testing Library and manual browser verification.
-- **Environment requirements**: Node 20+, pnpm, Docker Desktop for the full stack, and a valid `OPENROUTER_API_KEY` plus available OpenRouter chat and embedding model IDs for live RAG tests. The default embedding contract is 2048 dimensions.
-- **knownGaps**: Free OpenRouter model availability, context limits, and provider behavior can change; mock provider contracts are used for unit tests, while a small real-document smoke test validates provider integration. Embedding and chat model IDs remain independently configurable.
+- **Environment requirements**: Node 22.12+, pnpm, a Neon development branch with pooled and direct connection strings, and a valid `OPENROUTER_API_KEY` plus available OpenRouter chat and embedding model IDs for live RAG tests. The default embedding contract is 2048 dimensions.
+- **knownGaps**: Free OpenRouter model availability, context limits, and provider behavior can change; mock provider contracts are used for unit tests, while a small real-document smoke test validates provider integration. A Neon development branch is required for database integration tests. Embedding and chat model IDs remain independently configurable.
 - **Test data strategy**: Use generated PDFs and fixtures isolated by UUID; never commit real user documents or secrets.
 - **Acceptance criteria**: PASS requires all five critical journeys, owner scoping, active-version isolation, citation presence, delete verification, and successful one-command startup.
 - **Validation review expectations**: Reviewer confirms source privacy, citation correctness, version behavior, deletion completeness, and README accuracy.
@@ -130,7 +130,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 - [ ] T001 [Plan:1.1] Initialize Git and the pnpm monorepo at `package.json`, `pnpm-workspace.yaml`, and root scripts
 - [ ] T002 [P] [Plan:1.1] Create Next.js and Tailwind app in `apps/web`
 - [ ] T003 [P] [Plan:1.1] Create Express TypeScript app and shared package in `apps/api` and `packages/shared`
-- [ ] T004 [Plan:1.1] Add Docker Compose for PostgreSQL/pgvector and local startup in `infra/docker-compose.yml`
+- [ ] T004 [Plan:1.1] Document Neon as the database target and configure the required pooled/direct connection environment variables
 - [ ] T005 [Plan:1.1] Add `.env.example`, `.gitignore`, and OpenRouter secret/model-configuration documentation
 - [ ] T006 [Plan:1.1] Add lint, formatting, build, test, and `dev` scripts to root `package.json`
 - [ ] T007 [Plan:1.1] Create the first planning commit and tag it with a conventional commit message
@@ -138,7 +138,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 ## Phase 2: Foundational
 
 - [ ] T008 [Plan:2.1] Add the Prisma PostgreSQL schema in `prisma/schema.prisma` for users, documents, document versions, chunks, 2048-dimensional pgvector embeddings, chats, messages, and citations
-- [ ] T009 [Plan:2.1] Add Prisma migrations and pgvector setup under `prisma/migrations`
+- [ ] T009 [Plan:2.1] Add Prisma migrations using `DATABASE_URL_UNPOOLED` and enable pgvector on the Neon development branch under `prisma/migrations`
 - [ ] T010 [Plan:2.1] Implement environment validation and OpenRouter configuration in `apps/api/src/config` for `OPENROUTER_API_KEY`, `OPENROUTER_CHAT_MODEL`, `OPENROUTER_EMBEDDING_MODEL`, and `OPENROUTER_EMBEDDING_DIMENSIONS`
 - [ ] T011 [Plan:2.1] Implement auth middleware and signed session handling in `apps/api/src/auth`
 - [ ] T012 [Plan:2.1] Implement shared API types and request/response schemas in `packages/shared`
@@ -193,7 +193,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 
 ## Phase 7: Polish and Submission
 
-- [ ] T049 [Plan:8.1] Add README setup, Prisma architecture, OpenRouter model and 2048-dimension configuration, decisions, trade-offs, omitted features, and free-model risk documentation
+- [ ] T049 [Plan:8.1] Add README setup, Neon pooled/direct connection instructions, Prisma architecture, OpenRouter model and 2048-dimension configuration, decisions, trade-offs, omitted features, and provider risk documentation
 - [ ] T050 [Plan:8.1] Add `CLAUDE.md` or Cursor rules and a one-mistake/verification record
 - [ ] T051 [Plan:8.1] Add end-to-end Playwright coverage for auth, upload, chat, version, delete, and isolation flows
 - [ ] T052 [Plan:8.1] Run lint, build, unit, integration, and browser validation
@@ -213,7 +213,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 | REQ-006 | A newer version supersedes an older document version | 4.1 | immutable versions and active-version retrieval |
 | REQ-007 | Deletion removes the document and all derived data | 6.1 | transactional deletion service and integration verification |
 | REQ-008 | Users can ask plain-language questions and receive a usable streamed answer | 5.1, 7.1 | chat API/UI and streamed response |
-| REQ-009 | Reviewer can run the app with a URL or one command | 1.1, 8.1 | Docker Compose, environment template, startup scripts |
+| REQ-009 | Reviewer can run the app with a URL or one command | 1.1, 8.1 | Neon connection environment, startup scripts |
 | REQ-010 | Submission explains setup, architecture, decisions, trade-offs, omissions, risks, and AI setup | 8.1 | README.md, CLAUDE.md or Cursor rules, demo evidence |
 | REQ-011 | Repository has maintained commit history and no committed secrets | 1.1, 8.1 | conventional commits, `.gitignore`, `.env.example`, secret scan |
 

@@ -5,16 +5,16 @@ Private, account-scoped chat for PDF documents. The first version provides sign-
 ## Run locally
 
 Requirements:
-- Node.js 20+
+- Node.js 22.12+
 - pnpm 10+
-- PostgreSQL 16 with the `pgvector` extension
+- A Neon Postgres project
 - An OpenRouter API key
 - Prisma CLI 7.10.1 (pinned in the workspace; use the `pnpm db:*` scripts)
 
 ```bash
 pnpm install
-cp .env.example .env
-docker compose -f infra/docker-compose.yml up -d postgres
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+# Replace DATABASE_URL and DATABASE_URL_UNPOOLED with your Neon connection strings.
 pnpm db:generate
 pnpm db:deploy
 pnpm dev
@@ -22,7 +22,7 @@ pnpm dev
 
 Open `http://localhost:3000`. Set `OPENROUTER_API_KEY` in `.env` before uploading or chatting.
 
-The database migration creates the `vector` extension and stores 2048-dimensional embedding vectors.
+Use Neon's pooled URL (host includes `-pooler`) as `DATABASE_URL` for the API, and the direct/unpooled URL as `DATABASE_URL_UNPOOLED` for Prisma migrations. The migration enables the `vector` extension and stores 2048-dimensional embeddings.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ The database migration creates the `vector` extension and stores 2048-dimensiona
 - `apps/api`: Express API, authentication, ingestion, retrieval, and OpenRouter integration
 - `packages/shared`: shared public types
 - `prisma/schema.prisma`: Prisma models and migrations
-- PostgreSQL/pgvector: metadata and vector storage
+- Neon Postgres/pgvector: metadata and vector storage; the `@prisma/adapter-neon` driver adapter uses the pooled URL
 - Local filesystem: uploaded PDF storage
 
 ## OpenRouter setup
@@ -44,7 +44,7 @@ OPENROUTER_EMBEDDING_DIMENSIONS=2048
 
 Use free models only if they are available in your OpenRouter account. Chat and embedding model IDs are independently configurable. The embedding response must have exactly 2048 dimensions or ingestion fails safely.
 
-The workspace uses Prisma 7.10.1. Database connection URLs are configured in `prisma.config.ts`, not in `schema.prisma`. Run Prisma through `pnpm db:generate`, `pnpm db:migrate`, or `pnpm db:deploy`; do not install or invoke a global Prisma version.
+The workspace uses Prisma 7.10.1. Database connection URLs are configured in `prisma.config.ts`, not in `schema.prisma`. Migrations use `DATABASE_URL_UNPOOLED`; application queries use `DATABASE_URL`. Run Prisma through `pnpm db:generate`, `pnpm db:migrate`, or `pnpm db:deploy`; do not install or invoke a global Prisma version.
 
 ## Data and privacy
 
@@ -56,7 +56,8 @@ Uploading a PDF with the same document title creates a new immutable version. Re
 
 ## Trade-offs
 
-- pgvector is used instead of a separate vector database to keep local setup small.
+- Neon Postgres with pgvector is used instead of a separate vector database to keep operations simple.
+- The selected 2048-dimension `vector` uses exact similarity search. Standard HNSW vector indexes cap at 2000 dimensions; if scale requires approximate indexes, evaluate `halfvec(2048)` or a compatible embedding model before changing the embedding contract.
 - PDF text extraction is improved for tables, but scanned PDFs are not OCR'd in this first version.
 - Ingestion runs in-process for the 48-hour prototype rather than in a durable worker queue.
 - The local filesystem is used rather than object storage.
@@ -86,4 +87,4 @@ pnpm test
 pnpm build
 ```
 
-The test suite covers workspace build gates and baseline contracts. Browser and integration acceptance require Docker, PostgreSQL/pgvector, a test account, and a live OpenRouter key.
+The test suite covers workspace build gates and baseline contracts. Database integration acceptance requires a Neon development branch with pgvector enabled, a test account, and a live OpenRouter key.
