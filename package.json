@@ -6,9 +6,9 @@
     "build": "pnpm --filter @docu-chat/shared build && pnpm --filter @docu-chat/api build && pnpm --filter @docu-chat/web build",
     "test": "pnpm --recursive test",
     "lint": "pnpm --recursive lint",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy"
+    "db:generate": "pnpm exec prisma generate",
+    "db:migrate": "pnpm exec prisma migrate dev",
+    "db:deploy": "pnpm exec prisma migrate deploy"
   },
   "workspaces": [
     "apps/*",

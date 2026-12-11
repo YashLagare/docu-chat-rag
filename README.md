@@ -9,6 +9,7 @@ Requirements:
 - pnpm 10+
 - PostgreSQL 16 with the `pgvector` extension
 - An OpenRouter API key
+- Prisma CLI 6.16.2 (pinned in the workspace; use the `pnpm db:*` scripts)
 
 ```bash
 pnpm install
@@ -42,6 +43,8 @@ OPENROUTER_EMBEDDING_DIMENSIONS=2048
 ```
 
 Use free models only if they are available in your OpenRouter account. Chat and embedding model IDs are independently configurable. The embedding response must have exactly 2048 dimensions or ingestion fails safely.
+
+The workspace intentionally pins Prisma 6.16.2. If Prisma reports that `datasource.url` is no longer supported, a Prisma 7 CLI is being used instead of the workspace CLI. Run Prisma through `pnpm db:generate`, `pnpm db:migrate`, or `pnpm db:deploy`; do not install or invoke a global Prisma version.
 
 ## Data and privacy
 
