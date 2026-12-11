@@ -4,17 +4,17 @@
 
 ## Summary
 
-Build and ship a greenfield, multi-tenant RAG application in 48 hours. The product will let authenticated users upload PDFs, ingest and index document text and tables, ask natural-language questions, receive grounded answers with page-level citations, replace superseded document versions, and delete documents with all derived data removed. The implementation will use TypeScript throughout, Next.js/Tailwind on the frontend, Express on the backend, PostgreSQL with pgvector for durable metadata and embeddings, a hosted LLM/embedding provider, and one-command local startup.
+Build and ship a greenfield, multi-tenant RAG application in 48 hours. The product will let authenticated users upload PDFs, ingest and index document text and tables, ask natural-language questions, receive grounded answers with page-level citations, replace superseded document versions, and delete documents with all derived data removed. The implementation will use TypeScript throughout, Next.js/Tailwind on the frontend, Express on the backend, PostgreSQL with pgvector for durable metadata and embeddings, OpenRouter for configurable free chat and embedding models, and one-command local startup.
 
 ## Technical Context
 
 **Language/Version**: TypeScript 5, Node.js 20 LTS
-**Primary Dependencies**: Next.js, Tailwind CSS, Express, Drizzle or Prisma, PostgreSQL 16, pgvector, PDF parsing library, OpenAI-compatible chat and embeddings APIs
+**Primary Dependencies**: Next.js, Tailwind CSS, Express, Drizzle or Prisma, PostgreSQL 16, pgvector, PDF parsing library, OpenRouter OpenAI-compatible chat API, OpenRouter embedding API
 **Storage**: PostgreSQL for users, documents, versions, chunks, embeddings, chats, messages, and citations
 **Testing**: Vitest for backend logic, React Testing Library for key UI, Playwright for critical browser journeys
 **Target Platform**: Web application; Docker Compose for local development and deployment
 **Performance Goals**: Typical PDF ingest completed asynchronously, chat responses streamed, retrieval limited to the current user's active documents
-**Constraints**: 48-hour deadline, secrets out of source control, document isolation, complete deletion, citations with source location, newer document versions supersede older content
+**Constraints**: 48-hour deadline, secrets out of source control, document isolation, complete deletion, citations with source location, newer document versions supersede older content, and free-model availability/rate limits are handled gracefully
 
 ## Constitution Check
 
@@ -36,6 +36,8 @@ No project constitution was provided. The plan adopts these explicit submission 
 - Transactional lifecycle: create version records before ingestion, activate one version atomically, and remove derived rows in one owner-scoped operation.
 - Evidence-first answers: return only grounded claims and include document name, version, and page number for every citation.
 - Operational simplicity: prefer managed PostgreSQL/hosted vector search or PostgreSQL pgvector over adding a separate vector database for this assignment.
+- OpenRouter-first provider boundary: use `OPENROUTER_API_KEY`, `OPENROUTER_CHAT_MODEL`, and `OPENROUTER_EMBEDDING_MODEL` only through environment variables. Model IDs must be configurable and no provider key belongs in source control.
+- Free-tier reliability: limit ingestion concurrency, use retries with backoff and clear provider errors, avoid assumptions about one model remaining available, and document that answer quality depends on the selected free model.
 
 ## Implementation Steps
 
@@ -52,7 +54,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 ### Step 3: Upload and PDF ingestion pipeline
 - **Requirements**: REQ-002, REQ-004
 - **Design inputs**: Upload and PDF/table requirements
-- **Description**: Implement authenticated upload, size/type validation, object storage or local persistence, PDF text/table extraction, chunking, embedding, and ingestion status.
+- **Description**: Implement authenticated upload, size/type validation, object storage or local persistence, PDF text/table extraction, chunking, configurable OpenRouter embedding generation, and ingestion status.
 
 ### Step 4: Version resolution and atomic supersession
 - **Requirements**: REQ-006
@@ -115,8 +117,8 @@ No project constitution was provided. The plan adopts these explicit submission 
 - **fallbackMatrix**:
   - `infra-tier`: Docker Compose + PostgreSQL/pgvector → local PostgreSQL with pgvector or SQLite only for non-RAG unit logic. SQLite is not an acceptance substitute.
   - `browser-tier`: Playwright → targeted React Testing Library and manual browser verification.
-- **Environment requirements**: Node 20+, pnpm, Docker Desktop for the full stack, and valid embedding/chat API credentials for live RAG tests.
-- **knownGaps**: Hosted provider behavior is not reproducible offline; mock provider contracts are used for unit tests, while a small real-document smoke test validates provider integration.
+- **Environment requirements**: Node 20+, pnpm, Docker Desktop for the full stack, and a valid `OPENROUTER_API_KEY` plus available OpenRouter chat and embedding model IDs for live RAG tests.
+- **knownGaps**: Free OpenRouter model availability, context limits, and provider behavior can change; mock provider contracts are used for unit tests, while a small real-document smoke test validates provider integration. Embedding and chat model IDs remain independently configurable.
 - **Test data strategy**: Use generated PDFs and fixtures isolated by UUID; never commit real user documents or secrets.
 - **Acceptance criteria**: PASS requires all five critical journeys, owner scoping, active-version isolation, citation presence, delete verification, and successful one-command startup.
 - **Validation review expectations**: Reviewer confirms source privacy, citation correctness, version behavior, deletion completeness, and README accuracy.
@@ -127,7 +129,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 - [ ] T002 [P] [Plan:1.1] Create Next.js and Tailwind app in `apps/web`
 - [ ] T003 [P] [Plan:1.1] Create Express TypeScript app and shared package in `apps/api` and `packages/shared`
 - [ ] T004 [Plan:1.1] Add Docker Compose for PostgreSQL/pgvector and local startup in `infra/docker-compose.yml`
-- [ ] T005 [Plan:1.1] Add `.env.example`, `.gitignore`, and secret-handling documentation
+- [ ] T005 [Plan:1.1] Add `.env.example`, `.gitignore`, and OpenRouter secret/model-configuration documentation
 - [ ] T006 [Plan:1.1] Add lint, formatting, build, test, and `dev` scripts to root `package.json`
 - [ ] T007 [Plan:1.1] Create the first planning commit and tag it with a conventional commit message
 
@@ -135,7 +137,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 
 - [ ] T008 [Plan:2.1] Add PostgreSQL schema for users, documents, document versions, chunks, embeddings, chats, messages, and citations
 - [ ] T009 [Plan:2.1] Add migrations and seed configuration under `db/migrations` or `prisma`
-- [ ] T010 [Plan:2.1] Implement environment validation and provider configuration in `apps/api/src/config`
+- [ ] T010 [Plan:2.1] Implement environment validation and OpenRouter configuration in `apps/api/src/config` for `OPENROUTER_API_KEY`, `OPENROUTER_CHAT_MODEL`, and `OPENROUTER_EMBEDDING_MODEL`
 - [ ] T011 [Plan:2.1] Implement auth middleware and signed session handling in `apps/api/src/auth`
 - [ ] T012 [Plan:2.1] Implement shared API types and request/response schemas in `packages/shared`
 - [ ] T013 [P] [Plan:2.1] Add API health, configuration, and error-handling middleware
@@ -158,8 +160,8 @@ No project constitution was provided. The plan adopts these explicit submission 
 
 - [ ] T025 [US2] [Plan:3.1] Implement PDF text extraction and table-preserving chunking in `apps/api/src/services/pdf`
 - [ ] T026 [US2] [Plan:3.1] Add page-number and bounding-area metadata to extracted chunks
-- [ ] T027 [US2] [Plan:3.1] Add embedding generation and pgvector writes in `apps/api/src/services/embeddings`
-- [ ] T028 [US2] [Plan:3.1] Mark ingestion complete or failed without exposing provider internals
+- [ ] T027 [US2] [Plan:3.1] Add configurable OpenRouter embedding generation and pgvector writes in `apps/api/src/services/embeddings`
+- [ ] T028 [US2] [Plan:3.1] Mark ingestion complete or failed with safe provider-error reporting and OpenRouter rate-limit/backoff handling
 - [ ] T029 [US2] [Plan:4.1] Implement version identity and immutable-version activation in `apps/api/src/services/versions`
 - [ ] T030 [US2] [Plan:4.1] Ensure retrieval queries only select the active version
 - [ ] T031 [US2] [Plan:3.1] Add ingestion integration tests using fixture PDFs with tables
@@ -171,10 +173,10 @@ No project constitution was provided. The plan adopts these explicit submission 
 - [ ] T034 [US3] [Plan:5.1] Implement chat creation and message-history API routes
 - [ ] T035 [US3] [Plan:5.1] Implement owner-scoped active-document vector retrieval
 - [ ] T036 [US3] [Plan:5.1] Add retrieval limits and re-ranking or metadata filtering where useful
-- [ ] T037 [US3] [Plan:5.1] Add grounded system prompt and unsupported-answer handling
-- [ ] T038 [US3] [Plan:5.1] Stream chat responses and citation payloads to the UI
+- [ ] T037 [US3] [Plan:5.1] Add the grounded system prompt, unsupported-answer handling, and configurable OpenRouter free chat-model selection
+- [ ] T038 [US3] [Plan:5.1] Stream OpenRouter chat responses and citation payloads to the UI with timeout, retry/backoff, and rate-limit handling
 - [ ] T039 [US3] [Plan:5.1] Render document name, version, page number, and source excerpt
-- [ ] T040 [US3] [Plan:5.1] Add tests for scoped retrieval and citation payload shape
+- [ ] T040 [US3] [Plan:5.1] Add tests for scoped retrieval, citation payload shape, streaming, and OpenRouter provider failures
 - [ ] T041 [US3] [Plan:5.1] Commit the grounded chat milestone
 
 ## Phase 6: P1 - Complete Deletion and UI Polish
@@ -189,7 +191,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 
 ## Phase 7: Polish and Submission
 
-- [ ] T049 [Plan:8.1] Add README setup, architecture, decisions, trade-offs, omitted features, and risk documentation
+- [ ] T049 [Plan:8.1] Add README setup, architecture, OpenRouter model configuration, decisions, trade-offs, omitted features, and free-model risk documentation
 - [ ] T050 [Plan:8.1] Add `CLAUDE.md` or Cursor rules and a one-mistake/verification record
 - [ ] T051 [Plan:8.1] Add end-to-end Playwright coverage for auth, upload, chat, version, delete, and isolation flows
 - [ ] T052 [Plan:8.1] Run lint, build, unit, integration, and browser validation
