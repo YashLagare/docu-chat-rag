@@ -2,7 +2,7 @@ import "dotenv/config";
 import { z } from "zod";
 
 const envSchema = z.object({
-  DATABASE_URL: z.string().min(1),
+  DATABASE_URL: z.string().url(),
   SESSION_SECRET: z.string().min(32),
   OPENROUTER_API_KEY: z.string().optional(),
   OPENROUTER_CHAT_MODEL: z.string().default("openai/gpt-oss-20b:free"),

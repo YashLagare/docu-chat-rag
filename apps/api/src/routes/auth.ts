@@ -1,10 +1,9 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { PrismaClient } from "../../node_modules/.prisma/client/index.js";
 import { createSession, requireAuth } from "../auth.js";
+import { prisma } from "../db.js";
 
-const prisma = new PrismaClient();
 export const authRouter = express.Router();
 
 const credentialsSchema = z.object({

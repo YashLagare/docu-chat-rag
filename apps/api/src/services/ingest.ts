@@ -1,11 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { PrismaClient } from "../../node_modules/.prisma/client/index.js";
 import { config } from "../config.js";
 import { embedText } from "../openrouter.js";
+import { prisma } from "../db.js";
 import { extractPdfChunks } from "./pdf.js";
-
-const prisma = new PrismaClient();
 
 export async function ingestVersion(versionId: string) {
   await prisma.documentVersion.update({ where: { id: versionId }, data: { status: "PROCESSING", error: null } });

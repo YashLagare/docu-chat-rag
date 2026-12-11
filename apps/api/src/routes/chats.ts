@@ -1,10 +1,8 @@
 import express from "express";
-import { Readable } from "node:stream";
-import { PrismaClient } from "../../node_modules/.prisma/client/index.js";
 import { requireAuth } from "../auth.js";
 import { chatStream, embedText } from "../openrouter.js";
+import { prisma } from "../db.js";
 
-const prisma = new PrismaClient();
 export const chatsRouter = express.Router();
 chatsRouter.use(requireAuth);
 

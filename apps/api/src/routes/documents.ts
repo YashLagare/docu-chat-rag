@@ -2,12 +2,11 @@ import express from "express";
 import multer from "multer";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { PrismaClient } from "../../node_modules/.prisma/client/index.js";
 import { requireAuth } from "../auth.js";
 import { config } from "../config.js";
+import { prisma } from "../db.js";
 import { ingestVersion } from "../services/ingest.js";
 
-const prisma = new PrismaClient();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 25 * 1024 * 1024 },
