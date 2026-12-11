@@ -28,7 +28,7 @@ type Message = { id: string; role: "user" | "assistant"; content: string; citati
 function getDocumentStatusLabel(status?: string) {
   switch (status) {
     case "PROCESSING":
-      return "Indexing…";
+      return "Getting your PDF ready…";
     case "READY":
       return "Ready to chat";
     case "FAILED":
@@ -279,7 +279,7 @@ export default function Home() {
                 aria-pressed={selected.includes(document.id)}
               >
                 <strong className="doc-title">{document.title}</strong>
-                <span className="doc-statusline" role="status" aria-live="polite">
+                <span className={`doc-statusline ${document.versions[0]?.status === "READY" ? "ready" : ""}`} role="status" aria-live="polite">
                   {["UPLOADING", "PROCESSING"].includes(document.versions[0]?.status || "") && <span className="spinner small" aria-hidden="true" />}
                   <span>{getDocumentStatusLabel(document.versions[0]?.status)}</span>
                 </span>
@@ -306,11 +306,11 @@ export default function Home() {
                 <h1>{documents.length ? "Choose a PDF to chat with" : "Upload a PDF to get started"}</h1>
                 <p>
                   {documents.length
-                    ? "Select one or more ready documents from the left, then choose “Chat with selected”."
-                    : "After upload and indexing finish, select your PDF on the left and choose “Chat with selected” to ask questions."}
+                    ? "Once your PDF is ready, select it from the list on the left, then choose “Chat with selected” to ask questions."
+                    : "Upload a PDF first. Once it’s ready, select it from the list on the left, then choose “Chat with selected” to ask questions."}
                 </p>
                 {documents.length > 0 && selected.length > 0 && (
-                  <p className="selection-hint" role="status">{selected.length} document{selected.length === 1 ? "" : "s"} selected. Choose “Chat with selected” when you’re ready.</p>
+                  <p className="selection-hint" role="status">{selected.length} PDF{selected.length === 1 ? "" : "s"} selected. Choose “Chat with selected” to start asking questions.</p>
                 )}
               </section>
             )}
@@ -331,7 +331,7 @@ export default function Home() {
               <button className="button" type="submit" disabled={streaming}>Send</button>
             </form>
           ) : (
-            <div className="composer composer-disabled" role="status">Select documents and start a chat to ask a question.</div>
+            <div className="composer composer-disabled" role="status">Choose a PDF and start a chat before asking a question.</div>
           )}
         </div>
       </main>
