@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+function getApiUrl() {
+  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+  if (typeof window === "undefined") return "http://localhost:3001";
+  return `${window.location.protocol}//${window.location.hostname}:3001`;
+}
 
 type DocumentItem = {
   id: string;
@@ -26,6 +30,7 @@ export default function Home() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -36,11 +41,16 @@ export default function Home() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function api(path: string, options: RequestInit = {}) {
-    const response = await fetch(`${API_URL}${path}`, {
-      ...options,
-      credentials: "include",
-      headers: options.body instanceof FormData ? options.headers : { "Content-Type": "application/json", ...options.headers }
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${getApiUrl()}${path}`, {
+        ...options,
+        credentials: "include",
+        headers: options.body instanceof FormData ? options.headers : { "Content-Type": "application/json", ...options.headers }
+      });
+    } catch {
+      throw new Error(`Can't reach the API at ${getApiUrl()}. Start the API with "pnpm dev" from the project root.`);
+    }
     if (!response.ok) {
       const body = await response.json().catch(() => ({ error: "Request failed" }));
       throw new Error(body.error || "Request failed");
@@ -134,7 +144,7 @@ export default function Home() {
     setMessages((current) => [...current, { id: assistantId, role: "assistant", content: "" }]);
 
     try {
-      const response = await fetch(`${API_URL}/api/chats/${chatId}/messages`, {
+      const response = await fetch(`${getApiUrl()}/api/chats/${chatId}/messages`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -195,7 +205,27 @@ export default function Home() {
         <form onSubmit={submitAuth}>
           <input className="input" type="email" required placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
           <div style={{ height: 10 }} />
-          <input className="input" type="password" required minLength={8} placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} />
+          <div className="password-field">
+            <input className="input" type={showPassword ? "text" : "password"} required minLength={8} placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} />
+            <button
+              className="password-toggle"
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((visible) => !visible)}
+            >
+              {showPassword ? (
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                  <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5.5 0 9 7 9 7a15.7 15.7 0 01-3 3.8M6.2 6.2C3.9 7.8 3 12 3 12s3.5 7 9 7a10.7 10.7 0 004.1-.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                  <path d="M3 12s3.5-7 9-7 9 7 9 7-3.5 7-9 7-9-7-9-7z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                  <circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+              )}
+            </button>
+          </div>
           {error && <p style={{ color: "#f87171" }}>{error}</p>}
           <div style={{ height: 12 }} />
           <button className="button" type="submit">{authMode === "login" ? "Sign in" : "Sign up"}</button>

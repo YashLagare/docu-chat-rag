@@ -22,6 +22,8 @@ pnpm dev
 
 Open `http://localhost:3000`. Set `OPENROUTER_API_KEY` in `.env` before uploading or chatting.
 
+If sign-in or sign-up reports that the API cannot be reached, start both services with `pnpm dev` from the repository root and verify `http://localhost:3001/api/health` returns `{"status":"ok"}`.
+
 Use Neon's pooled URL (host includes `-pooler`) as `DATABASE_URL` for the API, and the direct/unpooled URL as `DATABASE_URL_UNPOOLED` for Prisma migrations. The migration enables the `vector` extension and stores 2048-dimensional embeddings.
 
 ## Architecture

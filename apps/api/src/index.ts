@@ -7,7 +7,15 @@ import { documentsRouter } from "./routes/documents.js";
 import { chatsRouter } from "./routes/chats.js";
 
 const app = express();
-app.use(cors({ origin: config.WEB_URL, credentials: true }));
+const allowedOrigins = new Set([
+  config.WEB_URL,
+  "http://localhost:3000",
+  "http://127.0.0.1:3000"
+]);
+app.use(cors({
+  origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
+  credentials: true
+}));
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 

@@ -18,6 +18,12 @@ button { cursor: pointer; }
 .danger { background: #b83b50; }
 .secondary { background: #252a36; }
 .input { width: 100%; border: 1px solid #343a48; background: #0b0e14; color: white; border-radius: 8px; padding: 11px 12px; }
+.password-field { position: relative; }
+.password-field .input { padding-right: 44px; }
+.password-toggle { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: #aab2c0; padding: 7px; }
+.password-toggle:hover { color: white; }
+.password-toggle:focus-visible { outline: 2px solid #8b80ff; outline-offset: 2px; }
+.password-toggle svg { width: 20px; height: 20px; }
 .row { display: flex; gap: 10px; align-items: center; }
 .doc { width: 100%; text-align: left; border: 1px solid #252a36; background: #11151d; color: white; border-radius: 8px; padding: 12px; margin-top: 8px; }
 .doc.selected { border-color: #6d5dfc; }
