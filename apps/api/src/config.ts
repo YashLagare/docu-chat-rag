@@ -9,7 +9,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url(),
   SESSION_SECRET: z.string().min(32),
   OPENROUTER_API_KEY: z.string().optional(),
-  OPENROUTER_CHAT_MODEL: z.string().default("openai/gpt-oss-20b:free"),
+  OPENROUTER_CHAT_MODEL: z.string().default("nvidia/nemotron-3.5-lightning:free"),
   OPENROUTER_EMBEDDING_MODEL: z.string().default("nvidia/nemotron-3.5-embed-1b:free"),
   OPENROUTER_EMBEDDING_DIMENSIONS: z.coerce.number().default(2048),
   API_PORT: z.coerce.number().default(3001),

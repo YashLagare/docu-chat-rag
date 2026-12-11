@@ -39,7 +39,7 @@ Use Neon's pooled URL (host includes `-pooler`) as `DATABASE_URL` for the API, a
 
 ```dotenv
 OPENROUTER_API_KEY=...
-OPENROUTER_CHAT_MODEL=openai/gpt-oss-20b:free
+OPENROUTER_CHAT_MODEL=nvidia/nemotron-3.5-lightning:free
 OPENROUTER_EMBEDDING_MODEL=nvidia/nemotron-3.5-embed-1b:free
 OPENROUTER_EMBEDDING_DIMENSIONS=2048
 ```

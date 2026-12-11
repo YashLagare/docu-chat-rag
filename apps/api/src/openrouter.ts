@@ -49,6 +49,9 @@ export async function chatStream(messages: Array<{ role: "system" | "user" | "as
   });
   if (!response.ok) {
     await response.text();
+    if (response.status === 404) {
+      throw new Error(`OpenRouter chat model "${config.OPENROUTER_CHAT_MODEL}" was not found or has no available endpoints. Check OPENROUTER_CHAT_MODEL and restart the API.`);
+    }
     throw new Error(`OpenRouter chat request failed (${response.status})`);
   }
   if (!response.body) throw new Error("OpenRouter returned no response stream");
