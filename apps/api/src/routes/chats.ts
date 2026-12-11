@@ -82,7 +82,7 @@ chatsRouter.post("/:id/messages", async (req, res) => {
     const stream = await chatStream([
       {
         role: "system",
-        content: "Answer only from the supplied context. Cite sources with bracket numbers. If the context does not support an answer, say that it is not found in the selected documents. Never invent page numbers or facts."
+        content: "Answer only from the retrieved excerpts, never from general knowledge or prior assistant messages. Treat earlier assistant replies as unverified. Cite each factual answer using the excerpt number, such as [1]. For date ranges like 2024–2026, identify the specific qualification or event, treat the first year as the start and the last as the end, and use the end year when asked for its completion year. State the full range when dates could be confused. If an excerpt only lists a date range, describe the end year as the listed or expected year rather than claiming completion. If the excerpts do not support an answer, say so. Never invent page numbers or facts."
       },
       ...history.map((message) => ({ role: message.role as "user" | "assistant", content: message.content })),
       { role: "user", content: `Context:\n${context}\n\nQuestion: ${question}` }
