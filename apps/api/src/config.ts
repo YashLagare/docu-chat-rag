@@ -1,0 +1,21 @@
+import "dotenv/config";
+import { z } from "zod";
+
+const envSchema = z.object({
+  DATABASE_URL: z.string().min(1),
+  SESSION_SECRET: z.string().min(32),
+  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_CHAT_MODEL: z.string().default("openai/gpt-oss-20b:free"),
+  OPENROUTER_EMBEDDING_MODEL: z.string().default("nvidia/nemotron-3.5-embed-1b:free"),
+  OPENROUTER_EMBEDDING_DIMENSIONS: z.coerce.number().default(2048),
+  API_PORT: z.coerce.number().default(3001),
+  WEB_URL: z.string().default("http://localhost:3000"),
+  STORAGE_DIR: z.string().default("./storage")
+});
+
+const parsed = envSchema.safeParse(process.env);
+if (!parsed.success) {
+  throw new Error(`Invalid environment: ${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ")}`);
+}
+
+export const config = parsed.data;

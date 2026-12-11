@@ -1,0 +1,262 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+
+type DocumentItem = {
+  id: string;
+  title: string;
+  versions: Array<{ id: string; status: string; filename: string; error?: string | null }>;
+};
+
+type Citation = {
+  documentId: string;
+  documentTitle: string;
+  filename: string;
+  pageStart: number;
+  pageEnd: number;
+  excerpt: string;
+};
+
+type Message = { id: string; role: "user" | "assistant"; content: string; citations?: Citation[] };
+
+export default function Home() {
+  const [user, setUser] = useState<{ email: string } | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [question, setQuestion] = useState("");
+  const [streaming, setStreaming] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function api(path: string, options: RequestInit = {}) {
+    const response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      credentials: "include",
+      headers: options.body instanceof FormData ? options.headers : { "Content-Type": "application/json", ...options.headers }
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({ error: "Request failed" }));
+      throw new Error(body.error || "Request failed");
+    }
+    return response;
+  }
+
+  async function loadDocuments() {
+    const response = await api("/api/documents");
+    setDocuments(await response.json());
+  }
+
+  useEffect(() => {
+    api("/api/auth/me").then(async (response) => {
+      setUser(await response.json());
+      await loadDocuments();
+    }).catch(() => setUser(null));
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const timer = setInterval(loadDocuments, 4000);
+    return () => clearInterval(timer);
+  }, [user]);
+
+  async function submitAuth(event: React.FormEvent) {
+    event.preventDefault();
+    setError("");
+    try {
+      const response = await api(`/api/auth/${authMode}`, {
+        method: "POST",
+        body: JSON.stringify({ email, password })
+      });
+      setUser(await response.json());
+      await loadDocuments();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed");
+    }
+  }
+
+  async function uploadFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append("file", file);
+    setError("");
+    try {
+      await api("/api/documents", { method: "POST", body: form });
+      await loadDocuments();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed");
+    }
+  }
+
+  async function deleteDocument(id: string) {
+    if (!window.confirm("Delete this document and all indexed data?")) return;
+    await api(`/api/documents/${id}`, { method: "DELETE" });
+    setSelected((current) => current.filter((value) => value !== id));
+    setChatId(null);
+    setMessages([]);
+    await loadDocuments();
+  }
+
+  async function createChat() {
+    setError("");
+    if (!selected.length) {
+      setError("Select at least one document");
+      return;
+    }
+    try {
+      const response = await api("/api/chats", {
+        method: "POST",
+        body: JSON.stringify({ documentIds: selected, title: "Document chat" })
+      });
+      const chat = await response.json();
+      setChatId(chat.id);
+      setMessages([]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create chat");
+    }
+  }
+
+  async function sendQuestion(event: React.FormEvent) {
+    event.preventDefault();
+    if (!chatId || !question.trim() || streaming) return;
+    const text = question.trim();
+    setQuestion("");
+    setMessages((current) => [...current, { id: crypto.randomUUID(), role: "user", content: text }]);
+    setStreaming(true);
+    const assistantId = crypto.randomUUID();
+    setMessages((current) => [...current, { id: assistantId, role: "assistant", content: "" }]);
+
+    try {
+      const response = await fetch(`${API_URL}/api/chats/${chatId}/messages`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: text })
+      });
+      if (!response.ok || !response.body) throw new Error("Chat request failed");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() || "";
+        for (const part of parts) {
+          if (part.startsWith("event: citations")) {
+            const data = part.split("\ndata: ")[1];
+            if (data) {
+              const citations = JSON.parse(data) as Citation[];
+              setMessages((current) => current.map((message) => message.id === assistantId ? { ...message, citations } : message));
+            }
+          } else if (part.startsWith("event: error")) {
+            const data = part.split("\ndata: ")[1];
+            const parsed = data ? JSON.parse(data) : { error: "Chat provider unavailable" };
+            setError(parsed.error);
+          } else {
+            const line = part.split("\n").find((item) => item.startsWith("data: "));
+            if (!line) continue;
+            const data = line.slice(6);
+            if (data === "[DONE]") continue;
+            const parsed = JSON.parse(data) as { token?: string };
+            if (parsed.token) {
+              setMessages((current) => current.map((message) =>
+                message.id === assistantId ? { ...message, content: message.content + parsed.token } : message
+              ));
+            }
+          }
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chat provider unavailable");
+    } finally {
+      setStreaming(false);
+    }
+  }
+
+  async function logout() {
+    await api("/api/auth/logout", { method: "POST" });
+    setUser(null);
+  }
+
+  if (!user) {
+    return (
+      <main className="auth card">
+        <div className="brand">Docu Chat</div>
+        <h1>{authMode === "login" ? "Welcome back" : "Create your account"}</h1>
+        <form onSubmit={submitAuth}>
+          <input className="input" type="email" required placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
+          <div style={{ height: 10 }} />
+          <input className="input" type="password" required minLength={8} placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} />
+          {error && <p style={{ color: "#f87171" }}>{error}</p>}
+          <div style={{ height: 12 }} />
+          <button className="button" type="submit">{authMode === "login" ? "Sign in" : "Sign up"}</button>
+        </form>
+        <p className="muted">
+          <button className="secondary" style={{ border: 0, color: "#cbd5e1", padding: 6 }} onClick={() => setAuthMode(authMode === "login" ? "signup" : "login")}>
+            {authMode === "login" ? "Create account" : "Use existing account"}
+          </button>
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">Docu Chat</div>
+        <input ref={fileRef} hidden type="file" accept="application/pdf" onChange={uploadFile} />
+        <button className="button" onClick={() => fileRef.current?.click()}>Upload PDF</button>
+        {error && <p style={{ color: "#f87171" }}>{error}</p>}
+        <div style={{ marginTop: 20 }}>
+          {documents.map((document) => (
+            <div key={document.id}>
+              <button className={`doc ${selected.includes(document.id) ? "selected" : ""}`} onClick={() => setSelected((current) => current.includes(document.id) ? current.filter((id) => id !== document.id) : [...current, document.id])}>
+                <strong>{document.title}</strong>
+                <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>
+                  {document.versions[0]?.status || "UPLOADING"} · {document.versions[0]?.filename}
+                </div>
+                {document.versions[0]?.error && <div style={{ color: "#f87171", fontSize: 12 }}>{document.versions[0].error}</div>}
+              </button>
+              <button className="danger" style={{ border: 0, borderRadius: 6, color: "white", padding: "6px 8px", marginTop: 6 }} onClick={() => deleteDocument(document.id)}>Delete</button>
+            </div>
+          ))}
+        </div>
+        <button className="secondary" style={{ border: 0, borderRadius: 8, color: "white", padding: "9px 12px", marginTop: 20, width: "100%" }} onClick={createChat} disabled={!selected.length}>Chat with selected</button>
+        <button className="secondary" style={{ border: 0, borderRadius: 8, color: "white", padding: "9px 12px", marginTop: 8, width: "100%" }} onClick={logout}>Sign out</button>
+      </aside>
+      <main className="main">
+        <div className="card" style={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0 }}>
+          <strong>{chatId ? "Document chat" : "Select documents to start"}</strong>
+          <span className="muted" style={{ marginLeft: 12 }}>{user.email}</span>
+        </div>
+        <div className="chat">
+          <div className="messages">
+            {messages.map((message) => (
+              <div key={message.id} className={`message ${message.role}`}>
+                {message.content || (streaming ? "Thinking..." : "")}
+                {message.role === "assistant" && message.citations?.map((citation, index) => (
+                  <div className="citation" key={`${citation.documentId}-${index}`} title={citation.excerpt}>
+                    [{index + 1}] {citation.documentTitle} · {citation.filename} · p. {citation.pageStart}{citation.pageEnd !== citation.pageStart ? `-${citation.pageEnd}` : ""}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <form className="composer" onSubmit={sendQuestion}>
+            <input className="input" placeholder="Ask a question across your selected documents..." value={question} onChange={(event) => setQuestion(event.target.value)} disabled={!chatId || streaming} />
+            <button className="button" type="submit" disabled={!chatId || streaming}>Send</button>
+          </form>
+        </div>
+      </main>
+    </div>
+  );
+}

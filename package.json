@@ -1,0 +1,21 @@
+{
+  "name": "docu-chat-rag",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel --filter @docu-chat/api --filter @docu-chat/web dev",
+    "build": "pnpm --filter @docu-chat/shared build && pnpm --filter @docu-chat/api build && pnpm --filter @docu-chat/web build",
+    "test": "pnpm --recursive test",
+    "lint": "pnpm --recursive lint",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@prisma/client": "6.16.2",
+    "prisma": "6.16.2"
+  }
+}

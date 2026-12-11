@@ -1,0 +1,56 @@
+metadata:
+  generated: "2026-12-11"
+  source_tasks: "plan.md"
+  last_updated: "2026-12-11"
+
+summary:
+  total_tasks: 55
+  completed_tasks: 52
+  in_progress_tasks: 0
+  pending_tasks: 3
+  completion_percentage: 94.5
+
+pending_tasks:
+  - task_id: "T051"
+    blocked_by: ["T052"]
+  - task_id: "T053"
+    blocked_by: ["T004", "T052"]
+  - task_id: "T054"
+    blocked_by: ["T053"]
+
+traceability_chain:
+  - chain_id: "TRACE-001"
+    requirement: ["REQ-001", "REQ-003"]
+    plan_item: "2.1"
+    tasks: ["T008", "T011", "T017"]
+    files: ["prisma/schema.prisma", "apps/api/src/auth.ts", "apps/api/src/routes/documents.ts"]
+    status: "complete"
+  - chain_id: "TRACE-002"
+    requirement: ["REQ-002", "REQ-004", "REQ-006"]
+    plan_item: ["3.1", "4.1"]
+    tasks: ["T019", "T025", "T027", "T029"]
+    files: ["apps/api/src/routes/documents.ts", "apps/api/src/services/pdf.ts", "apps/api/src/services/ingest.ts"]
+    status: "complete"
+  - chain_id: "TRACE-003"
+    requirement: ["REQ-005", "REQ-008"]
+    plan_item: "5.1"
+    tasks: ["T035", "T037", "T038", "T039"]
+    files: ["apps/api/src/routes/chats.ts", "apps/web/app/page.tsx"]
+    status: "complete"
+  - chain_id: "TRACE-004"
+    requirement: ["REQ-007"]
+    plan_item: "6.1"
+    tasks: ["T043", "T044"]
+    files: ["apps/api/src/routes/documents.ts"]
+    status: "complete"
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Docker/PostgreSQL integration not executed"
+    - "Live OpenRouter smoke test not executed"
+  blocking_issues:
+    - "T051 browser coverage remains pending"
+    - "T053 deployment remains pending"
+    - "T054 demo recording remains pending"

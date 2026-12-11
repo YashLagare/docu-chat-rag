@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../apps/api/node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String
+  documents    Document[]
+  chats        Chat[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model Document {
+  id        String           @id @default(cuid())
+  ownerId   String
+  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title     String
+  versions  DocumentVersion[]
+  createdAt DateTime         @default(now())
+
+  @@index([ownerId])
+}
+
+model DocumentVersion {
+  id          String   @id @default(cuid())
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  filename    String
+  storagePath String
+  mimeType    String
+  sizeBytes   Int
+  status      String   @default("UPLOADING")
+  active      Boolean  @default(false)
+  error       String?
+  chunks      Chunk[]
+  createdAt   DateTime @default(now())
+
+  @@index([documentId, active])
+  @@index([status])
+}
+
+model Chunk {
+  id        String   @id @default(cuid())
+  versionId String
+  version   DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  text      String
+  pageStart Int
+  pageEnd   Int
+  embedding Unsupported("vector(2048)")?
+
+  @@index([versionId])
+}
+
+model Chat {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String    @default("New chat")
+  documentIds String[]
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  citations Json?
+  createdAt DateTime @default(now())
+
+  @@index([chatId])
+}

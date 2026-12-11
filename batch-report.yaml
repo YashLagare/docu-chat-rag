@@ -1,0 +1,119 @@
+batch_id: "B01"
+completed_tasks: ["T001", "T002", "T003", "T004", "T005", "T006", "T007", "T008", "T009", "T010", "T011", "T012", "T013", "T014", "T015", "T016", "T017", "T018", "T019", "T020", "T021", "T022", "T023", "T024", "T025", "T026", "T027", "T028", "T029", "T030", "T031", "T032", "T033", "T034", "T035", "T036", "T037", "T038", "T039", "T040", "T041", "T042", "T043", "T044", "T045", "T046", "T047", "T048", "T049", "T050", "T052"]
+blocked_tasks:
+  - task_id: "T051"
+    reason: "Playwright browser coverage requires environment setup and was not available in this workspace."
+    required_task_ids: ["T052"]
+  - task_id: "T053"
+    reason: "Docker and PostgreSQL are unavailable in this runtime."
+    required_task_ids: ["T004", "T052"]
+  - task_id: "T054"
+    reason: "Demo video recording is a human evidence task."
+    required_task_ids: ["T053"]
+  - task_id: "T055"
+    reason: "Final milestone commit is pending this report."
+    required_task_ids: ["T052"]
+files_changed:
+  root:
+    - file: "package.json"
+      change_type: "created"
+      description: "Added monorepo scripts and workspace dependencies"
+    - file: "pnpm-workspace.yaml"
+      change_type: "created"
+      description: "Defined pnpm workspace packages"
+    - file: "README.md"
+      change_type: "created"
+      description: "Documented setup, architecture, risks, and trade-offs"
+  api:
+    - file: "apps/api/src"
+      change_type: "created"
+      description: "Added Express auth, document, chat, PDF, and OpenRouter services"
+  web:
+    - file: "apps/web/app"
+      change_type: "created"
+      description: "Added the Next.js sign-in and document chat interface"
+  database:
+    - file: "prisma/schema.prisma"
+      change_type: "created"
+      description: "Added Prisma and 2048-dimensional pgvector data model"
+upstream_artifacts_consumed:
+  implementation:
+    - artifact: "plan.md"
+      used_for: "Task sequencing, requirements, architecture, and test strategy"
+    - artifact: "ViralLens take-home brief"
+      used_for: "RAG, privacy, versioning, deletion, citations, and submission requirements"
+evidence_mapping:
+  implementation:
+    - upstream: "plan.md#Phase-1"
+      output: "monorepo and Docker Compose"
+      evidence: "pnpm test and pnpm build"
+    - upstream: "plan.md#Phase-5"
+      output: "apps/api/src/routes/chats.ts"
+      evidence: "API health endpoint and build verification"
+traceability:
+  - requirement: "REQ-001"
+    plan_item: "2.1"
+    task: "T011"
+    files: ["apps/api/src/auth.ts", "apps/api/src/routes/auth.ts"]
+    status: "completed"
+  - requirement: "REQ-002"
+    plan_item: "3.1"
+    task: "T019"
+    files: ["apps/api/src/routes/documents.ts"]
+    status: "completed"
+  - requirement: "REQ-003"
+    plan_item: "2.1"
+    task: "T017"
+    files: ["apps/api/src/routes/documents.ts", "apps/api/src/routes/chats.ts"]
+    status: "completed"
+  - requirement: "REQ-004"
+    plan_item: "3.1"
+    task: "T025"
+    files: ["apps/api/src/services/pdf.ts"]
+    status: "completed"
+  - requirement: "REQ-005"
+    plan_item: "5.1"
+    task: "T035"
+    files: ["apps/api/src/routes/chats.ts"]
+    status: "completed"
+  - requirement: "REQ-006"
+    plan_item: "4.1"
+    task: "T029"
+    files: ["apps/api/src/services/ingest.ts"]
+    status: "completed"
+  - requirement: "REQ-007"
+    plan_item: "6.1"
+    task: "T043"
+    files: ["apps/api/src/routes/documents.ts"]
+    status: "completed"
+  - requirement: "REQ-008"
+    plan_item: "5.1"
+    task: "T038"
+    files: ["apps/api/src/routes/chats.ts", "apps/web/app/page.tsx"]
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings:
+  - severity: HIGH
+    message: "Docker is unavailable in the current runtime, so PostgreSQL/pgvector integration and live browser flows were not executed."
+  - severity: MEDIUM
+    message: "A live OpenRouter key was not configured for a real embedding/chat smoke test."
+test_results:
+  batch:
+    command: "pnpm test"
+    passed: 3
+    failed: 0
+    skipped: 0
+    failures: []
+  build:
+    command: "pnpm build"
+    passed: 3
+    failed: 0
+    skipped: 0
+    failures: []
+  health:
+    command: "curl.exe -i http://localhost:3001/api/health"
+    passed: 1
+    failed: 0
+    skipped: 0
+    failures: []
