@@ -6,6 +6,7 @@ apps/api/src/generated/prisma/
 !.env.example
 dist/
 .next/
+.next-dev/
 coverage/
 storage/
 *.log
