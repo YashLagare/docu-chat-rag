@@ -9,7 +9,7 @@ Build and ship a greenfield, multi-tenant RAG application in 48 hours. The produ
 ## Technical Context
 
 **Language/Version**: TypeScript 5, Node.js 20 LTS
-**Primary Dependencies**: Next.js, Tailwind CSS, Express, Drizzle or Prisma, PostgreSQL 16, pgvector, PDF parsing library, OpenRouter OpenAI-compatible chat API, OpenRouter embedding API
+**Primary Dependencies**: Next.js, Tailwind CSS, Express, Prisma, PostgreSQL 16, pgvector, PDF parsing library, OpenRouter OpenAI-compatible chat API, OpenRouter embedding API
 **Storage**: PostgreSQL for users, documents, versions, chunks, embeddings, chats, messages, and citations
 **Testing**: Vitest for backend logic, React Testing Library for key UI, Playwright for critical browser journeys
 **Target Platform**: Web application; Docker Compose for local development and deployment
@@ -36,7 +36,9 @@ No project constitution was provided. The plan adopts these explicit submission 
 - Transactional lifecycle: create version records before ingestion, activate one version atomically, and remove derived rows in one owner-scoped operation.
 - Evidence-first answers: return only grounded claims and include document name, version, and page number for every citation.
 - Operational simplicity: prefer managed PostgreSQL/hosted vector search or PostgreSQL pgvector over adding a separate vector database for this assignment.
-- OpenRouter-first provider boundary: use `OPENROUTER_API_KEY`, `OPENROUTER_CHAT_MODEL`, and `OPENROUTER_EMBEDDING_MODEL` only through environment variables. Model IDs must be configurable and no provider key belongs in source control.
+- OpenRouter-first provider boundary: use `OPENROUTER_API_KEY`, `OPENROUTER_CHAT_MODEL`, `OPENROUTER_EMBEDDING_MODEL`, and `OPENROUTER_EMBEDDING_DIMENSIONS` only through environment variables. Model IDs must be configurable and no provider key belongs in source control.
+- Embedding contract: default `OPENROUTER_EMBEDDING_MODEL=nvidia/nemotron-3.5-embed-1b:free` and `OPENROUTER_EMBEDDING_DIMENSIONS=2048`; validate the returned vector length before database insertion and reject mismatches.
+- Prisma is the chosen ORM for typed client access, migrations, and a clear `schema.prisma` schema.
 - Free-tier reliability: limit ingestion concurrency, use retries with backoff and clear provider errors, avoid assumptions about one model remaining available, and document that answer quality depends on the selected free model.
 
 ## Implementation Steps
@@ -90,7 +92,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 │   └── api/                 # Express TypeScript API
 ├── packages/
 │   └── shared/              # Shared types and validation schemas
-├── prisma/ or db/
+├── prisma/
 │   ├── migrations/
 │   └── schema.prisma
 ├── infra/
@@ -117,7 +119,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 - **fallbackMatrix**:
   - `infra-tier`: Docker Compose + PostgreSQL/pgvector → local PostgreSQL with pgvector or SQLite only for non-RAG unit logic. SQLite is not an acceptance substitute.
   - `browser-tier`: Playwright → targeted React Testing Library and manual browser verification.
-- **Environment requirements**: Node 20+, pnpm, Docker Desktop for the full stack, and a valid `OPENROUTER_API_KEY` plus available OpenRouter chat and embedding model IDs for live RAG tests.
+- **Environment requirements**: Node 20+, pnpm, Docker Desktop for the full stack, and a valid `OPENROUTER_API_KEY` plus available OpenRouter chat and embedding model IDs for live RAG tests. The default embedding contract is 2048 dimensions.
 - **knownGaps**: Free OpenRouter model availability, context limits, and provider behavior can change; mock provider contracts are used for unit tests, while a small real-document smoke test validates provider integration. Embedding and chat model IDs remain independently configurable.
 - **Test data strategy**: Use generated PDFs and fixtures isolated by UUID; never commit real user documents or secrets.
 - **Acceptance criteria**: PASS requires all five critical journeys, owner scoping, active-version isolation, citation presence, delete verification, and successful one-command startup.
@@ -135,9 +137,9 @@ No project constitution was provided. The plan adopts these explicit submission 
 
 ## Phase 2: Foundational
 
-- [ ] T008 [Plan:2.1] Add PostgreSQL schema for users, documents, document versions, chunks, embeddings, chats, messages, and citations
-- [ ] T009 [Plan:2.1] Add migrations and seed configuration under `db/migrations` or `prisma`
-- [ ] T010 [Plan:2.1] Implement environment validation and OpenRouter configuration in `apps/api/src/config` for `OPENROUTER_API_KEY`, `OPENROUTER_CHAT_MODEL`, and `OPENROUTER_EMBEDDING_MODEL`
+- [ ] T008 [Plan:2.1] Add the Prisma PostgreSQL schema in `prisma/schema.prisma` for users, documents, document versions, chunks, 2048-dimensional pgvector embeddings, chats, messages, and citations
+- [ ] T009 [Plan:2.1] Add Prisma migrations and pgvector setup under `prisma/migrations`
+- [ ] T010 [Plan:2.1] Implement environment validation and OpenRouter configuration in `apps/api/src/config` for `OPENROUTER_API_KEY`, `OPENROUTER_CHAT_MODEL`, `OPENROUTER_EMBEDDING_MODEL`, and `OPENROUTER_EMBEDDING_DIMENSIONS`
 - [ ] T011 [Plan:2.1] Implement auth middleware and signed session handling in `apps/api/src/auth`
 - [ ] T012 [Plan:2.1] Implement shared API types and request/response schemas in `packages/shared`
 - [ ] T013 [P] [Plan:2.1] Add API health, configuration, and error-handling middleware
@@ -160,11 +162,11 @@ No project constitution was provided. The plan adopts these explicit submission 
 
 - [ ] T025 [US2] [Plan:3.1] Implement PDF text extraction and table-preserving chunking in `apps/api/src/services/pdf`
 - [ ] T026 [US2] [Plan:3.1] Add page-number and bounding-area metadata to extracted chunks
-- [ ] T027 [US2] [Plan:3.1] Add configurable OpenRouter embedding generation and pgvector writes in `apps/api/src/services/embeddings`
+- [ ] T027 [US2] [Plan:3.1] Add the `nvidia/nemotron-3.5-embed-1b:free` OpenRouter embedding client, 2048-dimension validation, and pgvector writes in `apps/api/src/services/embeddings`
 - [ ] T028 [US2] [Plan:3.1] Mark ingestion complete or failed with safe provider-error reporting and OpenRouter rate-limit/backoff handling
 - [ ] T029 [US2] [Plan:4.1] Implement version identity and immutable-version activation in `apps/api/src/services/versions`
 - [ ] T030 [US2] [Plan:4.1] Ensure retrieval queries only select the active version
-- [ ] T031 [US2] [Plan:3.1] Add ingestion integration tests using fixture PDFs with tables
+- [ ] T031 [US2] [Plan:3.1] Add ingestion integration tests using fixture PDFs with tables and verify embedding vectors contain exactly 2048 dimensions
 - [ ] T032 [US2] [Plan:3.1,4.1] Commit the ingestion and version milestone
 
 ## Phase 5: P1 - Grounded RAG Chat
@@ -176,7 +178,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 - [ ] T037 [US3] [Plan:5.1] Add the grounded system prompt, unsupported-answer handling, and configurable OpenRouter free chat-model selection
 - [ ] T038 [US3] [Plan:5.1] Stream OpenRouter chat responses and citation payloads to the UI with timeout, retry/backoff, and rate-limit handling
 - [ ] T039 [US3] [Plan:5.1] Render document name, version, page number, and source excerpt
-- [ ] T040 [US3] [Plan:5.1] Add tests for scoped retrieval, citation payload shape, streaming, and OpenRouter provider failures
+- [ ] T040 [US3] [Plan:5.1] Add tests for scoped retrieval, citation payload shape, streaming, embedding-dimension mismatches, and OpenRouter provider failures
 - [ ] T041 [US3] [Plan:5.1] Commit the grounded chat milestone
 
 ## Phase 6: P1 - Complete Deletion and UI Polish
@@ -191,7 +193,7 @@ No project constitution was provided. The plan adopts these explicit submission 
 
 ## Phase 7: Polish and Submission
 
-- [ ] T049 [Plan:8.1] Add README setup, architecture, OpenRouter model configuration, decisions, trade-offs, omitted features, and free-model risk documentation
+- [ ] T049 [Plan:8.1] Add README setup, Prisma architecture, OpenRouter model and 2048-dimension configuration, decisions, trade-offs, omitted features, and free-model risk documentation
 - [ ] T050 [Plan:8.1] Add `CLAUDE.md` or Cursor rules and a one-mistake/verification record
 - [ ] T051 [Plan:8.1] Add end-to-end Playwright coverage for auth, upload, chat, version, delete, and isolation flows
 - [ ] T052 [Plan:8.1] Run lint, build, unit, integration, and browser validation
