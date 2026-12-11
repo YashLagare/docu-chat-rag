@@ -25,6 +25,19 @@ type Citation = {
 
 type Message = { id: string; role: "user" | "assistant"; content: string; citations?: Citation[] };
 
+function getDocumentStatusLabel(status?: string) {
+  switch (status) {
+    case "PROCESSING":
+      return "Indexing…";
+    case "READY":
+      return "Ready to chat";
+    case "FAILED":
+      return "Upload failed";
+    default:
+      return "Uploading…";
+  }
+}
+
 export default function Home() {
   const [user, setUser] = useState<{ email: string } | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
@@ -34,6 +47,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [chatId, setChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
@@ -92,16 +106,21 @@ export default function Home() {
   }
 
   async function uploadFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
     const form = new FormData();
     form.append("file", file);
     setError("");
+    setUploading(true);
     try {
       await api("/api/documents", { method: "POST", body: form });
       await loadDocuments();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+      input.value = "";
     }
   }
 
@@ -243,18 +262,29 @@ export default function Home() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">Docu Chat</div>
-        <input ref={fileRef} hidden type="file" accept="application/pdf" onChange={uploadFile} />
-        <button className="button" onClick={() => fileRef.current?.click()}>Upload PDF</button>
+        <input ref={fileRef} hidden type="file" accept="application/pdf" onChange={uploadFile} disabled={uploading} />
+        <button className="button upload-button" onClick={() => fileRef.current?.click()} disabled={uploading}>
+          {uploading && <span className="spinner" aria-hidden="true" />}
+          {uploading ? "Uploading PDF…" : "Upload PDF"}
+        </button>
+        {uploading && <p className="upload-status" role="status" aria-live="polite">Uploading your PDF. Keep this page open.</p>}
         {error && <p style={{ color: "#f87171" }}>{error}</p>}
         <div style={{ marginTop: 20 }}>
           {documents.map((document) => (
             <div key={document.id}>
-              <button className={`doc ${selected.includes(document.id) ? "selected" : ""}`} onClick={() => setSelected((current) => current.includes(document.id) ? current.filter((id) => id !== document.id) : [...current, document.id])}>
-                <strong>{document.title}</strong>
-                <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>
-                  {document.versions[0]?.status || "UPLOADING"} · {document.versions[0]?.filename}
-                </div>
-                {document.versions[0]?.error && <div style={{ color: "#f87171", fontSize: 12 }}>{document.versions[0].error}</div>}
+              <button
+                className={`doc ${selected.includes(document.id) ? "selected" : ""}`}
+                onClick={() => setSelected((current) => current.includes(document.id) ? current.filter((id) => id !== document.id) : [...current, document.id])}
+                disabled={document.versions[0]?.status !== "READY"}
+                aria-pressed={selected.includes(document.id)}
+              >
+                <strong className="doc-title">{document.title}</strong>
+                <span className="doc-statusline" role="status" aria-live="polite">
+                  {["UPLOADING", "PROCESSING"].includes(document.versions[0]?.status || "") && <span className="spinner small" aria-hidden="true" />}
+                  <span>{getDocumentStatusLabel(document.versions[0]?.status)}</span>
+                </span>
+                <span className="doc-filename muted">{document.versions[0]?.filename}</span>
+                {document.versions[0]?.error && <span style={{ display: "block", color: "#f87171", fontSize: 12 }}>{document.versions[0].error}</span>}
               </button>
               <button className="danger" style={{ border: 0, borderRadius: 6, color: "white", padding: "6px 8px", marginTop: 6 }} onClick={() => deleteDocument(document.id)}>Delete</button>
             </div>
@@ -270,6 +300,20 @@ export default function Home() {
         </div>
         <div className="chat">
           <div className="messages">
+            {!chatId && (
+              <section className="empty-chat" aria-live="polite">
+                <div className="empty-chat-icon" aria-hidden="true">PDF</div>
+                <h1>{documents.length ? "Choose a PDF to chat with" : "Upload a PDF to get started"}</h1>
+                <p>
+                  {documents.length
+                    ? "Select one or more ready documents from the left, then choose “Chat with selected”."
+                    : "After upload and indexing finish, select your PDF on the left and choose “Chat with selected” to ask questions."}
+                </p>
+                {documents.length > 0 && selected.length > 0 && (
+                  <p className="selection-hint" role="status">{selected.length} document{selected.length === 1 ? "" : "s"} selected. Choose “Chat with selected” when you’re ready.</p>
+                )}
+              </section>
+            )}
             {messages.map((message) => (
               <div key={message.id} className={`message ${message.role}`}>
                 {message.content || (streaming ? "Thinking..." : "")}
@@ -281,10 +325,14 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <form className="composer" onSubmit={sendQuestion}>
-            <input className="input" placeholder="Ask a question across your selected documents..." value={question} onChange={(event) => setQuestion(event.target.value)} disabled={!chatId || streaming} />
-            <button className="button" type="submit" disabled={!chatId || streaming}>Send</button>
-          </form>
+          {chatId ? (
+            <form className="composer" onSubmit={sendQuestion}>
+              <input className="input" placeholder="Ask a question across your selected documents..." value={question} onChange={(event) => setQuestion(event.target.value)} disabled={streaming} />
+              <button className="button" type="submit" disabled={streaming}>Send</button>
+            </form>
+          ) : (
+            <div className="composer composer-disabled" role="status">Select documents and start a chat to ask a question.</div>
+          )}
         </div>
       </main>
     </div>
