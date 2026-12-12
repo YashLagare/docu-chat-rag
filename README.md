@@ -48,6 +48,18 @@ Use free models only if they are available in your OpenRouter account. Chat and 
 
 The workspace uses Prisma 7.10.1. Database connection URLs are configured in `prisma.config.ts`, not in `schema.prisma`. Migrations use `DATABASE_URL_UNPOOLED`; application queries use `DATABASE_URL`. Run Prisma through `pnpm db:generate`, `pnpm db:migrate`, or `pnpm db:deploy`; do not install or invoke a global Prisma version.
 
+## Deploy the web app to Vercel
+
+The Next.js frontend can be deployed to Vercel, but the Express API must run as a separate persistent service. PDF uploads and ingestion use filesystem storage and in-process work, so do not deploy the API as a Vercel serverless function. Configure persistent storage for the API service and set `STORAGE_DIR` to its mounted path.
+
+1. Push the repository to GitHub and import it as a Vercel project.
+2. Set the Vercel project's **Root Directory** to `apps/web`. Keep the detected Next.js framework and pnpm install/build settings.
+3. Before deploying the web app, deploy `apps/api` to a Node.js host that supports persistent disk. Set its start command to `pnpm start` (after `pnpm build`) and provide `DATABASE_URL`, `SESSION_SECRET`, `OPENROUTER_API_KEY`, `WEB_URL`, `COOKIE_SECURE=true`, and `STORAGE_DIR`. Set `PORT` if the host requires it; the API listens on it automatically. Set `STORAGE_DIR` to the host's persistent volume mount, not its temporary filesystem.
+4. In Vercel's Environment Variables, set `API_ORIGIN` to the API's HTTPS origin, for example `https://your-api-service.example.com` (no trailing slash). Set it for Production and Preview if both deployments use that API. The Next.js rewrite proxies `/api/*` through the Vercel domain so the session cookie remains same-origin. Do not set `NEXT_PUBLIC_API_URL` for this proxy setup.
+5. Deploy the web app, then test sign-up/sign-in, PDF upload, document readiness, chat answers, and document deletion. Verify Vercel's `/api/health` returns `{"status":"ok"}`.
+
+For the API service, run `pnpm db:deploy` once with `DATABASE_URL_UNPOOLED` configured before accepting production traffic. Keep Neon/OpenRouter credentials only in the API host's environment; do not add them to Vercel client-visible variables. Vercel handles the web app only—the backend and persistent PDF storage need their own hosting.
+
 ## Data and privacy
 
 Every document query includes the authenticated user ID. Deleting a document removes its database record, versions, chunks and embeddings, uploaded files, and associated chat records. Sessions are signed HMAC cookies and secrets are environment-only.

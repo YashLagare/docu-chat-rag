@@ -24,6 +24,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/documents", documentsRouter);
 app.use("/api/chats", chatsRouter);
 
+app.set("trust proxy", 1);
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   const message = error instanceof Error ? error.message : "Internal server error";
   res.status(400).json({ error: message });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 function getApiUrl() {
   if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+  if (process.env.NODE_ENV === "production") return "";
   if (typeof window === "undefined") return "http://localhost:3001";
   return `${window.location.protocol}//${window.location.hostname}:3001`;
 }
@@ -63,7 +64,9 @@ export default function Home() {
         headers: options.body instanceof FormData ? options.headers : { "Content-Type": "application/json", ...options.headers }
       });
     } catch {
-      throw new Error(`Can't reach the API at ${getApiUrl()}. Start the API with "pnpm dev" from the project root.`);
+      throw new Error(process.env.NODE_ENV === "production"
+        ? "Can't reach the API. Check that the backend is running and API_ORIGIN is set in Vercel."
+        : `Can't reach the API at ${getApiUrl()}. Start the API with "pnpm dev" from the project root.`);
     }
     if (!response.ok) {
       const body = await response.json().catch(() => ({ error: "Request failed" }));
